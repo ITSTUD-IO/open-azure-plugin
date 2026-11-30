@@ -1,4 +1,6 @@
-# MVP: Azure inventory and diagnosis in Codex
+# Original MVP acceptance
+
+This documents the initial group-scoped release. For explicit subscription-wide inventory and Container Apps acceptance, see [scoped analysis](scoped-analysis.md) and the synthetic cases in scripts/scoped.test.mjs.
 
 ## Scope
 

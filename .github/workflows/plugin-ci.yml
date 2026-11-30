@@ -24,3 +24,4 @@ jobs:
           package-manager-cache: false
       - run: node scripts/check-mcp.mjs --static
       - run: node scripts/check-mcp.mjs
+      - run: node --test scripts/scoped.test.mjs
