@@ -154,3 +154,94 @@ test("fixed app paths, independent coverage and projected events", async () => {
   );
   assert.ok(!JSON.stringify(result).includes("hidden"));
 });
+
+async function diagnoseReplica(replica, app = {}) {
+  const revision = "web--new";
+  const path = row.id + "/revisions/" + revision + "/replicas";
+  const m = mock(
+    { id: row.id, properties: app },
+    { value: [] },
+    {
+      value: [{ id: path + "/pod", name: "pod", properties: replica }],
+    },
+  );
+  const result = await run(
+    "container_app_diagnosis",
+    { ...a, app: "web", revision },
+    m.reader,
+  );
+  assert.deepEqual(
+    m.calls.map((url) => new URL(url).pathname),
+    [row.id, row.id + "/revisions", path],
+  );
+  return result;
+}
+
+test("waiting init and replica state use narrow schema projections", async () => {
+  const { observations, findings } = await diagnoseReplica({
+    runningState: "NotRunning",
+    runningStateDetails: "private detail",
+    containers: [
+      { name: "app", ready: "private detail", runningState: "private detail" },
+    ],
+    initContainers: [
+      {
+        name: "setup",
+        runningState: "Waiting",
+        restartCount: 2,
+        ready: false,
+        runningStateDetails: "private detail",
+      },
+    ],
+  });
+  assert.deepEqual(observations.replicas.rows, [
+    {
+      name: "pod",
+      runningState: "NotRunning",
+      containers: [{ name: "app" }],
+      initContainers: [
+        { name: "setup", runningState: "Waiting", restartCount: 2 },
+      ],
+    },
+  ]);
+  assert.ok(findings.some((f) => /init container.*Waiting/i.test(f)));
+});
+
+test("completed init with ready=false does not imply failed readiness", async () => {
+  const { observations, findings } = await diagnoseReplica({
+    runningState: "private detail",
+    containers: [{ name: "app", ready: true, runningState: "Running" }],
+    initContainers: [
+      {
+        name: "setup",
+        ready: false,
+        runningState: "Terminated",
+        runningStateDetails: "Completed",
+        restartCount: 0,
+      },
+    ],
+  });
+  assert.deepEqual(findings, []);
+  assert.deepEqual(observations.replicas.rows[0].initContainers, [
+    { name: "setup", runningState: "Terminated", restartCount: 0 },
+  ]);
+  assert.equal(observations.replicas.rows[0].runningState, undefined);
+});
+
+test("failed provisioning without a named ready revision is a scoped observation", async () => {
+  for (const [provisioningState, latestReadyRevisionName, expected] of [
+    ["Failed", undefined, true],
+    ["Failed", "", true],
+    ["Succeeded", undefined, false],
+    ["Failed", "web--old", false],
+  ]) {
+    const { findings } = await diagnoseReplica(
+      {},
+      { provisioningState, latestReadyRevisionName },
+    );
+    assert.equal(
+      findings.some((f) => /provisioning.*Failed.*ready revision/i.test(f)),
+      expected,
+    );
+  }
+});

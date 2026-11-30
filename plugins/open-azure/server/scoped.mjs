@@ -64,6 +64,25 @@ function validate(spec, a) {
   )
     throw Error("invalid scope");
 }
+function containerStatus(container, includeReadiness) {
+  const status = {};
+  if (typeof container.name === "string" && name.test(container.name))
+    status.name = container.name;
+  if (["Running", "Terminated", "Waiting"].includes(container.runningState))
+    status.runningState = container.runningState;
+  if (
+    Number.isInteger(container.restartCount) &&
+    container.restartCount >= 0 &&
+    container.restartCount <= 2147483647
+  )
+    status.restartCount = container.restartCount;
+  if (typeof container.started === "boolean")
+    status.started = container.started;
+  if (includeReadiness && typeof container.ready === "boolean")
+    status.ready = container.ready;
+  return status;
+}
+
 async function liveReader(subscription) {
   const argv = [
     "account",
@@ -240,14 +259,12 @@ export async function run(which, a, reader = liveReader) {
     observations.replicas = await children(
       id + "/revisions/" + a.revision + "/replicas",
       (p) => ({
-        containers: (p.containers ?? []).map((c) =>
-          fields(c, [
-            "name",
-            "ready",
-            "started",
-            "restartCount",
-            "runningState",
-          ]),
+        ...(["Running", "NotRunning", "Unknown"].includes(p.runningState)
+          ? { runningState: p.runningState }
+          : {}),
+        containers: (p.containers ?? []).map((c) => containerStatus(c, true)),
+        initContainers: (p.initContainers ?? []).map((c) =>
+          containerStatus(c, false),
         ),
       }),
     );
@@ -256,8 +273,7 @@ export async function run(which, a, reader = liveReader) {
     const query = new URLSearchParams({
       "api-version": "2015-04-01",
       $select: "resourceId,eventTimestamp,level,operationName,status",
-      $filter:
-        `eventTimestamp ge '${since}' and eventTimestamp le '${new Date().toISOString()}' and resourceUri eq '${id}'`,
+      $filter: `eventTimestamp ge '${since}' and eventTimestamp le '${new Date().toISOString()}' and resourceUri eq '${id}'`,
     });
     observations.events = await page(
       read,
@@ -278,6 +294,18 @@ export async function run(which, a, reader = liveReader) {
       20,
     );
   }
+  if (app.provisioningState === "Failed" && !app.latestReadyRevisionName)
+    findings.push(
+      "App provisioning reports Failed. Azure returned no latest ready revision name.",
+    );
+  if (
+    observations.replicas?.rows.some((r) =>
+      r.initContainers.some((c) => c.runningState === "Waiting"),
+    )
+  )
+    findings.push(
+      "At least one init container in the selected revision reports Waiting.",
+    );
   if (
     app.latestRevisionName &&
     app.latestReadyRevisionName &&
