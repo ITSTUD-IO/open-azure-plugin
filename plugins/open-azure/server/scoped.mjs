@@ -255,8 +255,9 @@ export async function run(which, a, reader = liveReader) {
     const since = new Date(Date.now() - 3600000).toISOString();
     const query = new URLSearchParams({
       "api-version": "2015-04-01",
+      $select: "resourceId,eventTimestamp,level,operationName,status",
       $filter:
-        "eventTimestamp ge '" + since + "' and resourceUri eq '" + id + "'",
+        `eventTimestamp ge '${since}' and eventTimestamp le '${new Date().toISOString()}' and resourceUri eq '${id}'`,
     });
     observations.events = await page(
       read,
