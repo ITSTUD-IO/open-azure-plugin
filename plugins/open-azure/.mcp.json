@@ -21,6 +21,13 @@
       "env": {
         "AZURE_MCP_COLLECT_TELEMETRY": "false"
       }
+    },
+    "azure-scoped": {
+      "command": "node",
+      "args": [
+        "./server/scoped.mjs"
+      ],
+      "cwd": "."
     }
   }
 }

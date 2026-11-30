@@ -11,7 +11,8 @@ assert.equal(manifest.mcpServers, './.mcp.json');
 assert.equal(manifest.skills, './skills/');
 assert.equal(marketplace.plugins[0].source.path, './plugins/open-azure');
 const config = await json('../plugins/open-azure/.mcp.json');
-assert.deepEqual(Object.keys(config.mcpServers), ['azure-readonly']);
+assert.deepEqual(Object.keys(config.mcpServers), ['azure-readonly', 'azure-scoped']);
+assert.deepEqual(config.mcpServers['azure-scoped'], {command:'node',args:['./server/scoped.mjs'],cwd:'.'});
 const { command, args, env = {} } = config.mcpServers['azure-readonly'];
 const expected = [
   'compute_vm_get',
