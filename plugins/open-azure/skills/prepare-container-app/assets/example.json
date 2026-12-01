@@ -1,0 +1,14 @@
+{
+  "location": "westeurope",
+  "appName": "example-api",
+  "environmentName": "example-dev-env",
+  "identityName": "example-api-identity",
+  "registryHost": "exampledev.azurecr.io",
+  "imageReference": "services/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "secretUri": "https://exampledev.vault.azure.net/secrets/api-config",
+  "appEnvVarName": "APP_SECRET",
+  "port": 8080,
+  "readinessPath": "/ready",
+  "livenessPath": "/health",
+  "externalIngress": false
+}

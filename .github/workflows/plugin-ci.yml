@@ -25,3 +25,12 @@ jobs:
       - run: node scripts/check-mcp.mjs --static
       - run: node scripts/check-mcp.mjs
       - run: node --test scripts/scoped.test.mjs
+      - name: Validate the credential-free Container Apps scaffold
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/bicep-cli"
+          curl --fail --silent --show-error --location https://github.com/Azure/bicep/releases/download/v0.49.2/bicep-linux-x64 --output "$RUNNER_TEMP/bicep-cli/bicep"
+          echo "0ab9de90c2493f206f8281bae74f9ee2d5ed3605548dab1adf41fef185e1f7c5  $RUNNER_TEMP/bicep-cli/bicep" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bicep-cli/bicep"
+          PATH="$RUNNER_TEMP/bicep-cli:$PATH" node --test scripts/container-app-workflow.test.mjs

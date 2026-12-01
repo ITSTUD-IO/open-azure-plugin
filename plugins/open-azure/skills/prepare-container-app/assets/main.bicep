@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-param location string = resourceGroup().location
+param location string
 param appName string
 param environmentName string
 @description('Existing identity in this resource group with ACR pull and access to the referenced secret.')
@@ -10,6 +10,7 @@ param registryHost string
 param imageReference string
 @description('HTTPS Key Vault secret URI, never its value.')
 param secretUri string
+param appEnvVarName string
 @minValue(1)
 @maxValue(65535)
 param port int = 8080
@@ -51,6 +52,7 @@ resource systemLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' =
     workspaceId: workspace.id
     logs: [
       { category: 'ContainerAppSystemLogs', enabled: true }
+      { category: 'ContainerAppConsoleLogs', enabled: true }
     ]
   }
 }
@@ -80,7 +82,7 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
           image: '${registryHost}/${imageReference}'
           resources: { cpu: json('0.5'), memory: '1Gi' }
           env: [
-            { name: 'APP_SECRET', secretRef: 'app-secret' }
+            { name: appEnvVarName, secretRef: 'app-secret' }
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
           ]
           probes: [
