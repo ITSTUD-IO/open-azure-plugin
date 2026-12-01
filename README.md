@@ -2,6 +2,10 @@
 
 A Codex plugin for managing Azure resources. The first release focuses on **read-only inventory and diagnosis** in an explicitly selected subscription or development resource group. It does not provision Azure infrastructure or depend on the sample application.
 
+## Prepare a Container App
+
+In the target application repository, ask Open Azure to prepare Container Apps Bicep with monitoring and logging and validate it offline. See the [workflow and reproducible test](reference/container-app/README.md).
+
 ## Try it locally
 
 1. Check that Node.js 22+ with `npx` and the Azure CLI are available in the environment where Codex runs. Sign in locally with `az login` using an identity with only **Reader** access to the target dev resource group. No Azure credentials belong in this repository or in chat.
